@@ -42,17 +42,56 @@
     for (var i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
     return out;
   }
-  function setProgress(p) {
-    var pct = Math.max(0, Math.min(100, Math.round(p * 100)));
-    $('#loaderBar').style.width = pct + '%';
-    $('#loaderPct').textContent = pct + '%';
+  /* ---------- 研墨进度：按时间指数爬升 + 指数平滑显示，避免整段卡 0% 或跳变 ---------- */
+  var LOAD = { total: 0, disp: 0, target: 0, raf: 0, from: 0, to: 0.04, phaseStart: 0, last: 0, done: false, err: false };
+  var TIPS = [
+    '权重分片，逐片取用 · 共约 3.4 MB',
+    '一切推演皆在此机完成，一字不出手机',
+    '320 万参数 · 4 层 · 上下文 256 字',
+    '首次入山略慢，之后再访可借缓存',
+    '先取字模，再取墨锭，最后才是千行诗'
+  ];
+  var tipI = 0, tipTimer = null;
+  function progInit() {
+    LOAD.phaseStart = performance.now(); LOAD.last = performance.now();
+    if (!LOAD.raf) LOAD.raf = requestAnimationFrame(progTick);
+    if (tipTimer) clearInterval(tipTimer);
+    tipTimer = setInterval(function () {
+      if (LOAD.done || LOAD.err) return;
+      tipI = (tipI + 1) % TIPS.length;
+      $('#loaderNote').textContent = TIPS[tipI];
+    }, 2600);
+  }
+  function progPhase(from, to) { LOAD.from = from; LOAD.to = to; LOAD.phaseStart = performance.now(); }
+  function progTick(now) {
+    LOAD.raf = requestAnimationFrame(progTick);
+    var dt = Math.min(0.12, Math.max(0.001, (now - LOAD.last) / 1000)); LOAD.last = now;
+    var goal;
+    if (LOAD.done) goal = 1;
+    else {
+      // 对数式爬升：越往后越慢但永不停住，一直走到本段的 97%，等真正下完再补齐
+      var t = Math.max(0, (now - LOAD.phaseStart) / 1000);
+      var frac = 0.97 * (1 - Math.pow(1 + t / 1.6, -0.72));
+      goal = LOAD.from + (LOAD.to - LOAD.from) * frac;
+    }
+    LOAD.target = goal;
+    var k = 1 - Math.exp(-dt / 0.28);
+    LOAD.disp += (LOAD.target - LOAD.disp) * k;
+    if (LOAD.target - LOAD.disp < 0.0005) LOAD.disp = LOAD.target;
+    var shown = LOAD.done && LOAD.disp > 0.995 ? 1 : Math.max(0, Math.min(LOAD.disp, 0.99));
+    $('#loaderBar').style.width = (shown * 100).toFixed(2) + '%';
+    $('#loaderPct').textContent = Math.floor(shown * 100) + '%';
+    $('#loaderBytes').textContent = LOAD.total ? (shown * LOAD.total / 1048576).toFixed(1) + ' / ' + (LOAD.total / 1048576).toFixed(1) + ' MB' : '';
+    if (LOAD.err) { cancelAnimationFrame(LOAD.raf); LOAD.raf = 0; }
   }
   function bootError(msg) {
+    LOAD.err = true; if (tipTimer) clearInterval(tipTimer);
     $('#loaderTitle').textContent = '墨 未 研 成';
     $('#loaderNote').textContent = msg + '（请刷新重试）';
     $('#loader').classList.add('err');
   }
   async function start() {
+    progInit();
     try {
       await loadScript('weights/config.js');
       cfg = window.QD_CONFIG;
@@ -61,20 +100,26 @@
       STOI = new Map(); cfg.itos.forEach(function (c, i) { STOI.set(c, i); });
       ITOS = cfg.itos;
       var shards = cfg.shards, total = 0; shards.forEach(function (s) { total += s.bytes; });
-      var bufs = []; var acc = 0;
+      LOAD.total = total + 48000;            // 字表配置另算 ~48KB
+      var bufs = [], acc = 0, base = 0.03;
       for (var i = 0; i < shards.length; i++) {
         var f = shards[i].file, name = f.slice(0, -4);
+        var seg = shards[i].bytes / LOAD.total;
+        progPhase(acc / LOAD.total + base, (acc + shards[i].bytes) / LOAD.total + base);
         await loadScript('weights/' + name + '.js');
         var b64 = window.QD_SHARDS[f];
         if (!b64) throw new Error('分片缺失 ' + f);
         bufs.push(b64ToBytes(b64));
         try { delete window.QD_SHARDS[f]; } catch (e) { window.QD_SHARDS[f] = null; }
-        acc += shards[i].bytes; setProgress(acc / total * 0.95);
-        await sleep(20);
+        acc += shards[i].bytes;
+        LOAD.from = LOAD.to = acc / LOAD.total + base;   // 立即补齐到该片终点
+        LOAD.phaseStart = performance.now();
+        await sleep(30);
       }
       QingduoEngine._wire(cfg, bufs);
-      setProgress(1);
+      LOAD.done = true; LOAD.total = total + 48000;
       state.ready = true;
+      await sleep(950);
       var l = $('#loader'); l.classList.add('gone');
       setTimeout(function () { l.style.display = 'none'; }, 900);
     } catch (err) {

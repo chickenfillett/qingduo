@@ -323,7 +323,8 @@ textarea.shake { animation: shake .36s ease; }
 .loader-title { font-family: var(--brush); font-size: 34px; letter-spacing: .42em; text-indent: .42em; color: var(--ink); }
 .loader-track { width: 190px; height: 2px; margin: 20px auto 10px; background: rgba(122, 94, 58, .22); overflow: hidden; }
 .loader-track i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--cinnabar)); transition: width .25s ease; }
-.loader-pct { font-size: 12px; letter-spacing: .24em; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.loader-pct { font-size: 13px; letter-spacing: .24em; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.loader-bytes { margin-top: 6px; font-size: 10.5px; letter-spacing: .14em; color: var(--ink-faint); font-variant-numeric: tabular-nums; min-height: 1.4em; }
 .loader-note { margin-top: 20px; font-size: 11px; letter-spacing: .18em; color: var(--ink-faint); line-height: 1.9; }
 .loader.err .loader-note { color: var(--cinnabar); max-width: 250px; margin-left: auto; margin-right: auto; }
 
