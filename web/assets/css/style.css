@@ -262,6 +262,7 @@ textarea.shake { animation: shake .36s ease; }
   word-break: break-word;
 }
 .poem .line { animation: lineIn .55s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 55ms); }
+.poem .line .mine { color: #8a683f; }          /* 用户所书起句：与续文同卷，另着赭色以别之 */
 .poem.streaming .line { animation: none; }
 .poem.streaming .line.cur::after {
   content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; vertical-align: middle;
