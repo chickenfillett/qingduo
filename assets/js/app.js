@@ -21,7 +21,7 @@
   var state = {
     mode: 'xu', genre: GENRES[0].key, theme: GENRES[0].themes[0],
     ready: false, busy: false, gbusy: false, rid: 0,
-    raw: '', prompt: '', promptIds: [], title: '', draft: 0, showTrad: false, _retried: false
+    raw: '', head: '', prompt: '', promptIds: [], title: '', draft: 0, showTrad: true, _retried: false
   };
   var cfg = null, S2T = {}, T2S = {}, STOI = null, ITOS = null;
 
@@ -147,6 +147,11 @@
     for (var i = 0; i < text.length; i++) { var ch = text[i]; out += (T2S[ch] || ch); }
     return out;
   }
+  function toTradSoft(text) {
+    var out = '';
+    for (var i = 0; i < text.length; i++) { var ch = text[i]; out += S2T[ch] || ch; }
+    return out;
+  }
   function display(text) { return state.showTrad ? text : toSimp(text); }
   function encode(str) { return Array.from(str).map(function (c) { return STOI.has(c) ? STOI.get(c) : 1; }); }
 
@@ -161,20 +166,27 @@
     return out;
   }
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  /* 续章：用户起句与续文合成一卷显示，起句另着色，读来一气贯通 */
   function renderPoem(streaming) {
     var box = $('#poem');
-    var text = display(state.raw).replace(/\n/g, '');
+    var headD = state.head ? display(state.head).replace(/\n/g, '') : '';
+    var genD = display(state.raw).replace(/\n/g, '');
+    var text = headD + genD, hl = headD.length;
     var lines = fmtLines(text);
     if (!lines.length) { box.innerHTML = ''; }
     else {
-      var html = '';
+      var html = '', pos = 0;
       for (var i = 0; i < lines.length; i++) {
-        html += '<div class="line' + (streaming && i === lines.length - 1 ? ' cur' : '') + '" style="--i:' + Math.min(i, 12) + '">' + esc(lines[i]) + '</div>';
+        var ln = lines[i], own = Math.max(0, Math.min(ln.length, hl - pos));
+        var inner = (own > 0 ? '<span class="mine">' + esc(ln.slice(0, own)) + '</span>' : '') + esc(ln.slice(own));
+        html += '<div class="line' + (streaming && i === lines.length - 1 ? ' cur' : '') + '" style="--i:' + Math.min(i, 12) + '">' + inner + '</div>';
+        pos += ln.length;
       }
       box.innerHTML = html;
     }
     box.classList.toggle('streaming', !!streaming);
-    $('#resMeta').textContent = (state.showTrad ? '繁体' : '简体') + ' · ' + text.replace(/[^\u4e00-\u9fff]/g, '').length + ' 字 · 第 ' + state.draft + ' 稿';
+    var han = text.replace(/[^\u4e00-\u9fff]/g, '').length;
+    $('#resMeta').textContent = (state.showTrad ? '繁体' : '简体') + (state.head ? ' · 含起句' : '') + ' · ' + han + ' 字 · 第 ' + state.draft + ' 稿';
   }
 
   var toastTimer = null;
@@ -241,7 +253,13 @@
     } finally { state.gbusy = false; }
     return out;
   }
-  window.QD_BRIDGE = { isReady: function () { return state.ready; }, generate: generateRaw, toSimp: toSimp, toast: toast };
+  window.QD_BRIDGE = {
+    isReady: function () { return state.ready; }, generate: generateRaw, toSimp: toSimp, toast: toast,
+    /* 全局字体偏好：默认繁体（原字），用户手动切简体 */
+    isTrad: function () { return state.showTrad; },
+    disp: function (text) { return display(text); },
+    softTrad: toTradSoft
+  };
 
   function submitXu() {
     var raw = $('#xuInput').value.trim();
@@ -259,6 +277,7 @@
     if (clean.replace(/[^\u4e00-\u9fff]/g, '').length < 2) { toast('尽在字表之外，无从下笔'); return; }
     if (clean.length > 96) clean = clean.slice(clean.length - 96);
     state.prompt = clean;
+    state.head = clean;
     state.promptIds = encode(clean);
     state.maxNew = 130;
     var head = toSimp(clean.replace(/\n/g, '')).slice(0, 10);
@@ -269,6 +288,7 @@
   function submitMing() {
     var prompt = '體裁：' + state.genre + '\n情境：' + state.theme + '\n';
     state.prompt = prompt;
+    state.head = '';
     state.promptIds = encode(prompt);
     state.maxNew = 150;
     state.title = genreObj(state.genre).label + ' · ' + (THEME_LABEL[state.theme] || state.theme);
@@ -343,9 +363,10 @@
       state.showTrad = !state.showTrad; this.textContent = state.showTrad ? '简体' : '繁体';
       this.classList.toggle('on', state.showTrad);
       renderPoem(state.busy);
+      if (window.QingduoGames && window.QingduoGames.refreshText) window.QingduoGames.refreshText();
     });
     $('#copyBtn').addEventListener('click', function () {
-      var text = fmtLines(display(state.raw).replace(/\n/g, '')).join('\n');
+      var text = fmtLines((display(state.head || '') + display(state.raw)).replace(/\n/g, '')).join('\n');
       if (!text) { toast('尚无成篇可誊'); return; }
       var done = function () { toast('已誊录，可贴与他人'); };
       function fallbackCopy() {

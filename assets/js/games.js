@@ -11,6 +11,15 @@
   var GAMES = [];
   function register(g) { GAMES.push(g); }
   function B() { return window.QD_BRIDGE || null; }
+  function D(text) { var b = B(); return b && b.disp ? b.disp(text) : text; }
+  /* 题库与拟句存的是简体；默认显示时要软转回繁体（字表外字符原样保留） */
+  function TD(text) {
+    var b = B();
+    if (b && b.isTrad && b.isTrad() && b.softTrad) return b.softTrad(text);
+    return text;
+  }
+  var REFRESH = [];
+  function onRefresh(fn) { REFRESH.push(fn); }
   function toast(msg) { var b = B(); if (b && b.toast) b.toast(msg); }
   function el(tag, cls, html) {
     var e = document.createElement(tag);
@@ -156,8 +165,7 @@
     }
     function show(c) {
       cur = c;
-      var b = B();
-      var simp = b ? b.toSimp(c.text) : c.text;
+      var simp = D(c.text);
       slip.hidden = false;
       drawBtn.style.display = 'none';
       slipNo.textContent = '第 ' + c.no + ' 签';
@@ -194,11 +202,11 @@
       drawBtn.classList.add('busy');
       try {
         var raw = await b.generate(prompt, { maxNew: 150, temp: 0.8, topk: 40, rep: 1.15, seed: seed }, function (acc) {
-          setStreaming(b.toSimp(acc), true);
+          setStreaming(D(acc), true);
         });
         if (hanN(raw) < 10) {   // 几乎未成文，换一种子再来一次
           raw = await b.generate(prompt, { maxNew: 150, temp: 0.8, topk: 40, rep: 1.15, seed: (seed + 977) >>> 0 }, function (acc) {
-            setStreaming(b.toSimp(acc), true);
+            setStreaming(D(acc), true);
           });
         }
         if (hanN(raw) < 10) throw new Error('签文空落，请再求一签');
@@ -224,7 +232,7 @@
     });
     copyBtn.addEventListener('click', function () {
       if (!cur) { toast('尚无签文可誊'); return; }
-      var b = B(); var simp = b ? b.toSimp(cur.text) : cur.text;
+      var simp = D(cur.text);
       var ev = evaluate(cur.text, cur.g, cur.t);
       var yj = YIJI[cur.t] || ['', ''];
       var out = '【青铎 · 今日诗签】\n第 ' + cur.no + ' 签 · ' + ev.tier + '（' + G_LABEL[cur.g] + ' · ' + T_LABEL[cur.t] + '）\n' +
@@ -232,6 +240,7 @@
       copyText(out, function () { toast('已誊录，可贴与他人'); });
     });
 
+    onRefresh(function () { if (cur) show(cur); });
     var saved = LS.get(key);
     if (saved && saved.text && G_LABEL[saved.g] && T_LABEL[saved.t] && hanN(saved.text) >= 10) show(saved);
   }
@@ -279,7 +288,7 @@
       opts.forEach(function (o, k) {
         o.className = 'zhen-opt';
         o.disabled = false;
-        o.querySelector('.zhen-line').textContent = k === 0 ? st.cur.a : st.cur.b;
+        o.querySelector('.zhen-line').textContent = TD(k === 0 ? st.cur.a : st.cur.b);
         var tag = o.querySelector('.zhen-tag');
         tag.textContent = ''; tag.className = 'zhen-tag';
       });
@@ -314,6 +323,10 @@
 
     opts.forEach(function (o, k) { o.addEventListener('click', function () { choose(k); }); });
     nextBtn.addEventListener('click', next);
+    onRefresh(function () {
+      if (!st.cur) return;
+      opts.forEach(function (o, k) { o.querySelector('.zhen-line').textContent = TD(k === 0 ? st.cur.a : st.cur.b); });
+    });
     next();
   }
 
@@ -336,7 +349,10 @@
     });
   }
 
-  window.QingduoGames = { register: register, games: GAMES };
+  window.QingduoGames = {
+    register: register, games: GAMES,
+    refreshText: function () { REFRESH.forEach(function (f) { try { f(); } catch (e) { /* 忽略 */ } }); }
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
