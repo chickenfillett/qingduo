@@ -1,0 +1,9 @@
+{"step": 1, "loss": 0.8427, "acc": 0.75, "margin": 0.313, "lr": 1e-06}
+{"step": 10, "loss": 1.4005, "acc": 0.444, "margin": -0.517, "lr": 1e-05}
+{"step": 20, "loss": 1.0572, "acc": 0.625, "margin": 0.038, "lr": 2e-05}
+{"step": 30, "loss": 0.8214, "acc": 0.775, "margin": 0.737, "lr": 1.9e-05}
+{"step": 40, "loss": 0.5841, "acc": 0.9, "margin": 1.14, "lr": 1.8e-05}
+{"step": 50, "loss": 0.4892, "acc": 0.9, "margin": 1.686, "lr": 1.5e-05}
+{"step": 60, "loss": 0.4512, "acc": 0.925, "margin": 2.132, "lr": 1.3e-05}
+{"step": 70, "loss": 0.3519, "acc": 1.0, "margin": 2.741, "lr": 1.1e-05}
+{"step": 80, "loss": 0.3638, "acc": 0.975, "margin": 2.753, "lr": 1e-05}

@@ -1,0 +1,13 @@
+init /home/user/Doubao/chats/38461897239867394/qingduo/out_ya/ya.pt step 1500 val None
+base windows 14208 raft windows 53 val 755
+step    1 loss 3.0421 lr 0.000002 1s
+step   20 loss 2.9311 lr 0.000030 20s
+step   40 loss 2.7586 lr 0.000027 39s
+  >> eval 50: val_loss 5.2999
+step   60 loss 2.5826 lr 0.000020 60s
+step   80 loss 2.5121 lr 0.000013 79s
+step  100 loss 2.4387 lr 0.000007 97s
+  >> eval 100: val_loss 5.3309
+step  120 loss 2.4172 lr 0.000005 118s
+  >> eval 120: val_loss 5.3357
+done 120 s; best val 5.2999133984638656

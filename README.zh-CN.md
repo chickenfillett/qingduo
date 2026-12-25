@@ -34,6 +34,7 @@
 | **风 v2 · Feng-v2** | 底座，**只会续写**（无标题） | 321 万 | 先秦至隋 7,161 篇，繁体 | `val loss 5.2308`（3800 步），top-1 23.1 %、top-5 33.1 % |
 | **雅 v1 · Ya-v1** | 第一次 SFT（已废弃） | 321 万 | — | 把提示词标签「起句：」写进诗里；楚辞不出「兮」 |
 | **雅 v2 · Ya** | SFT：**体裁＋情境 → 整首**，仍保留续写 | 321 万 | 11,222 条 SFT 样本 + 585 验证 | 体裁控制学会了，情境控制半吊子 |
+| **雅·续训版 · Ya-DPO** | SFT 后接 RAFT + DPO（教师盲评打分） | 321 万 | 1056 采样 → 185 教师评分 → 53 条 RAFT + 54 对偏好 | 规则分 3.77 → **3.90**，坏样本 35.7 % → **23.8 %**，合体率 0.72 → 0.78 |
 | **网页版（int8）** | 雅的浏览器版本 | 321 万 int8 | 6 个分片，3.3 MB | 全端侧；服务器单核 2–3 ms/字，手机约 20–60 ms/字 |
 
 网页上的两个模式，正好对应两段训练：
@@ -89,11 +90,12 @@ qingduo/
 │   ├── eval_v2.py            # 风 v2 探测集
 │   ├── eval_ya.py            # 雅「5 体裁 × 13 情境 × 2 种子」评测矩阵与打分
 │   ├── eval_metrics.py、eval_probe*.py
-│   └── export_web.py         # ya.pt → int8 分片 + config
+│   └── export_web.py         # 检查点 → int8 分片 + config（可传检查点路径）
+├── rlhf/                     # 后训练：RLHF 脚本、教师评分、RAFT/DPO 数据（见 rlhf/README.md）
 ├── models/
 │   ├── feng-v1/              # feng.pt、tokenizer.json、日志、样例
 │   ├── feng-v2/              # ckpt_best.pt、tokenizer.json、日志、eval_v2_report.txt
-│   └── ya/                   # ya.pt、ya_best.pt、日志、eval_matrix_*.json
+│   └── ya/                   # ya.pt、ya_best.pt、ya_dpo.pt、日志、eval_matrix_*.json、eval_final5.json
 ├── tools/
 │   └── pack_web_shards.py    # .bin 分片 → base64 .js（供 <script> 加载）
 └── web/                      # 可直接部署的站点（也发布在 gh-pages）
@@ -230,7 +232,8 @@ python3 tools/pack_web_shards.py # 生成 web/weights/*.js，删掉 .bin/.json
 - 语料标点是机器推断的（四、五言准确率约 70–80 %），诗经以外的情境标签大多来自关键词规则（抽检过，未逐条人读）。
 - 楚辞风格：1500 步 SFT 在采样温度下能稳定出「兮」，但自动打分里风格分只有 0.47，把它当成「不算太正宗的骚体」比较公允。
 - 为兼容 WebView 采用 base64 分片，是折中，不是理论最小体积。
-- 后训练计划（教师模型打分、best-of-N、RAFT/DPO）只做了方案，没有实施。
+- 后训练（`rlhf/`）做了一轮：1056 条采样 → 185 篇教师逐篇盲评 → 53 条 RAFT 样本 + 54 对偏好 → RAFT + DPO 20 步，规则分 3.770 → 3.903、坏样本 35.7 % → 23.8 %、合体率 0.717 → 0.778。提升有限：12 组新旧盲评对照是 6 : 6，改善主要体现在「少出错、更像该体裁」，诗兴不会因此变出来。
+- 「教师」是 MainAgent 本人按固定 rubric 盲评，不是独立教师模型；185 篇只评一轮，未做一致性校验；`ya_dpo.pt` 是按评测分从 5 个检查点里挑的，存在轻度选择性偏差（换种子复现为 3.838）。
 
 ---
 

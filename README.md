@@ -34,6 +34,7 @@ A 3.2-million-parameter character-level language model that writes **pre-Qin and
 | **风 v2 · Feng-v2** | Base model, **pure continuation** (no titles) | 3.21 M | 7,161 poems, pre-Qin → Sui, traditional characters | `val loss 5.2308` (step 3800), top-1 23.1 %, top-5 33.1 % |
 | **雅 · Ya-v1** | First SFT attempt (abandoned) | 3.21 M | — | Learned to leak prompt labels; Chuci lost its `兮` |
 | **雅 v2 · Ya** | SFT **genre + theme → whole poem**, plus continuation | 3.21 M | 11,222 SFT pairs + 585 val | Genre control learned; theme control partial |
+| **雅 · Ya-DPO** | SFT + RAFT + DPO after blind teacher scoring | 3.21 M | 1,056 samples → 185 teacher-graded → 53 RAFT + 54 preference pairs | Rule score 3.77 → **3.90**; bad rate 35.7 % → **23.8 %**; style 0.72 → 0.78 |
 | **Web (int8)** | Browser build of 雅 | 3.21 M int8 | 6 shards, 3.33 MB | Fully client-side; 2–3 ms/token on a Xeon core, ~20–60 ms on a phone |
 
 The two modes on the web page mirror the two training stages:
@@ -89,11 +90,12 @@ qingduo/
 │   ├── eval_v2.py            # Feng-v2 probe suite
 │   ├── eval_ya.py            # Ya 5 genres × 13 themes × 2 seeds matrix + scoring
 │   ├── eval_metrics.py, eval_probe*.py
-│   └── export_web.py         # ya.pt → int8 shards + tokenizer/config
+│   └── export_web.py         # checkpoint → int8 shards + tokenizer/config (checkpoint path optional)
+├── rlhf/                     # post-training: RLHF scripts, teacher scores, RAFT/DPO data (see rlhf/README.md)
 ├── models/
 │   ├── feng-v1/              # feng.pt, tokenizer.json, logs, samples
 │   ├── feng-v2/              # ckpt_best.pt, tokenizer.json, logs, eval_v2_report.txt
-│   └── ya/                   # ya.pt, ya_best.pt, logs, eval_matrix_*.json
+│   └── ya/                   # ya.pt, ya_best.pt, ya_dpo.pt, logs, eval_matrix_*.json, eval_final5.json
 ├── tools/
 │   └── pack_web_shards.py    # .bin shards → base64 .js (for <script> loading)
 └── web/                      # deployable site (also published on gh-pages)
@@ -230,7 +232,8 @@ Note: the training scripts default to the original working-directory layout (`qi
 - Punctuation in the corpus was machine-inferred (~70–80 % accurate on 4/5-character verse), and confidence for most non-Shijing theme tags comes from keyword rules (spot-checked, not fully hand-verified).
 - Chuci style: the 1,500-step SFT emits `兮` reliably at sampling temperature but the automatic scorer rates "style" low (0.47); treating Chuci output as slightly less canonical is fair.
 - The WebView-friendly base64 shard design is a compatibility trade-off, not the smallest possible download.
-- Post-training plans (a teacher-model scoring pass, best-of-N, RAFT/DPO) were designed but not implemented.
+- Post-training (`rlhf/`) was run once: 1,056 samples → 185 poems blind-graded by the teacher → 53 RAFT examples + 54 preference pairs → RAFT + 20 steps of DPO. Rule score 3.770 → 3.903, bad rate 35.7 % → 23.8 %, genre-style 0.717 → 0.778. The gain is modest: a 12-pair blind A/B of old vs new came out 6 : 6 — what improved is "fewer broken poems, closer to the genre", not poetic inspiration.
+- The "teacher" was the MainAgent itself grading blind against a fixed rubric, not a separate teacher model; the 185 poems were graded once (no inter-annotator check); `ya_dpo.pt` was chosen by eval score among 5 checkpoints, so there is mild selection bias (a re-run with another seed scores 3.838).
 
 ---
 

@@ -1,0 +1,12 @@
+pairs 54
+ref logps done 1s
+step    1 loss 0.8718 acc 0.75 margin 0.39 5s
+step   10 loss 1.3192 acc 0.44 margin -0.30 8s
+step   20 loss 1.0086 acc 0.70 margin 0.27 10s
+step   30 loss 0.7806 acc 0.85 margin 0.96 12s
+step   40 loss 0.5740 acc 0.93 margin 1.32 15s
+step   50 loss 0.4915 acc 1.00 margin 1.86 18s
+step   60 loss 0.4333 acc 0.97 margin 2.33 20s
+step   70 loss 0.3784 acc 1.00 margin 2.80 22s
+step   80 loss 0.3803 acc 0.97 margin 2.87 25s
+done 25 s
