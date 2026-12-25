@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efe5d1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>青铎 · 古歌遗音</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23a3392c'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23f6ecd8' font-family='serif'%3E铎%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Ma+Shan+Zheng&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="loader" id="loader">
+  <div class="loader-inner">
+    <div class="drop"><span></span></div>
+    <div class="loader-title" id="loaderTitle">研 墨</div>
+    <div class="loader-track"><i id="loaderBar"></i></div>
+    <div class="loader-pct" id="loaderPct">0%</div>
+    <div class="loader-note" id="loaderNote">权重分片，逐片取用 · 端侧推演，不离此机</div>
+  </div>
+</div>
+
+<div class="stage">
+  <header class="hero">
+    <div class="hero-seal" aria-hidden="true"><span>铎</span></div>
+    <h1 class="brand">青铎</h1>
+    <div class="brand-sub"><i></i><span>先秦两汉 · 古歌遗音</span><i></i></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-mode="xu" role="tab" aria-selected="true">续章</button>
+    <button class="tab" data-mode="ming" role="tab" aria-selected="false">命题</button>
+    <span class="tab-ink"></span>
+  </nav>
+
+  <section class="panel on" id="panel-xu">
+    <p class="lead">书起句一二，其余听青铎续成。</p>
+    <label class="field-label" for="xuInput">起 句</label>
+    <div class="writer">
+      <textarea id="xuInput" rows="2" maxlength="140" placeholder="蒹葭苍苍，白露为霜。" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+    </div>
+    <div class="samples">
+      <span class="samples-label">试 此</span>
+      <div class="chips" id="xuChips"></div>
+    </div>
+    <button class="btn-primary" id="xuGo"><span>续 之</span></button>
+  </section>
+
+  <section class="panel" id="panel-ming">
+    <p class="lead">但择体裁与情境，一篇自成。</p>
+    <div class="group-label">体 裁</div>
+    <div class="genres" id="genreList"></div>
+    <div class="group-label">情 境</div>
+    <div class="chips" id="themeList"></div>
+    <button class="btn-primary" id="mingGo"><span>赋 诗</span></button>
+  </section>
+
+  <section class="scroll" id="scroll" hidden>
+    <div class="scroll-top">
+      <span class="scroll-title" id="resTitle"></span>
+      <span class="scroll-meta" id="resMeta"></span>
+    </div>
+    <div class="poem" id="poem"></div>
+    <div class="scroll-foot">
+      <button class="btn-ghost" id="againBtn">再书一稿</button>
+      <button class="btn-ghost" id="tradBtn">繁体</button>
+      <button class="btn-ghost" id="copyBtn">誊 录</button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="foot-line"></div>
+    <p>青铎 · 雅　320 万参数 · 四层 · 上下文 256</p>
+    <p>int8 分片 · 端侧推演 · 一字不离此机</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/engine.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
