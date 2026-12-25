@@ -35,6 +35,7 @@
   <nav class="tabs" role="tablist">
     <button class="tab on" data-mode="xu" role="tab" aria-selected="true">续章</button>
     <button class="tab" data-mode="ming" role="tab" aria-selected="false">命题</button>
+    <button class="tab" data-mode="you" role="tab" aria-selected="false">游艺</button>
     <span class="tab-ink"></span>
   </nav>
 
@@ -60,6 +61,11 @@
     <button class="btn-primary" id="mingGo"><span>赋 诗</span></button>
   </section>
 
+  <section class="panel" id="panel-you">
+    <p class="lead">诗成之后，戏笔一二。</p>
+    <div class="games" id="gameList"></div>
+  </section>
+
   <section class="scroll" id="scroll" hidden>
     <div class="scroll-top">
       <span class="scroll-title" id="resTitle"></span>
@@ -82,6 +88,8 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="assets/js/engine.js"></script>
+<script src="assets/js/game_data.js"></script>
+<script src="assets/js/games.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>
