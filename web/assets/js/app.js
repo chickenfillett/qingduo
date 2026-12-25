@@ -20,7 +20,7 @@
 
   var state = {
     mode: 'xu', genre: GENRES[0].key, theme: GENRES[0].themes[0],
-    ready: false, busy: false, rid: 0,
+    ready: false, busy: false, gbusy: false, rid: 0,
     raw: '', prompt: '', promptIds: [], title: '', draft: 0, showTrad: false, _retried: false
   };
   var cfg = null, S2T = {}, T2S = {}, STOI = null, ITOS = null;
@@ -192,6 +192,7 @@
   async function generate(isRetry) {
     if (!state.ready) { toast('墨尚未研成，请稍候'); return; }
     if (state.busy) return;
+    if (state.gbusy) { toast('青铎正忙于游艺，稍候再续'); return; }
     var rid = ++state.rid;
     state.raw = ''; if (!isRetry) state._retried = false; state.draft++;
     setBusy(true);
@@ -218,6 +219,29 @@
     setBusy(false);
     renderPoem(false);
   }
+
+  /* 通用生成入口：供游艺等旁支使用，不碰续章/命题的 state.raw 与稿数 */
+  async function generateRaw(promptStr, opts, onChar) {
+    if (!state.ready) throw new Error('墨尚未研成，请稍候');
+    if (state.busy || state.gbusy) throw new Error('busy');
+    state.gbusy = true;
+    var out = '';
+    var o = opts || {};
+    try {
+      QingduoEngine.begin(encode(promptStr), {
+        maxNew: o.maxNew || 150, temp: o.temp || 0.8, topk: o.topk || 40, rep: o.rep || 1.15,
+        seed: o.seed != null ? o.seed : undefined
+      });
+      for (;;) {
+        var id = QingduoEngine.next();
+        if (id === null) break;
+        if (id !== 1) { out += ITOS[id]; if (onChar) onChar(out); }
+        await sleep(0);
+      }
+    } finally { state.gbusy = false; }
+    return out;
+  }
+  window.QD_BRIDGE = { isReady: function () { return state.ready; }, generate: generateRaw, toSimp: toSimp, toast: toast };
 
   function submitXu() {
     var raw = $('#xuInput').value.trim();
